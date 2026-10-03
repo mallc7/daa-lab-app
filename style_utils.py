@@ -42,18 +42,6 @@ def inject_cyberpunk_css():
 
     {font_faces}
 
-    /* Blade Runner / Cyberpunk Color Palette Theme */
-    /*
-       Palette:
-       Background: #080c0d
-       Panel / Card: #14221c & #0e3e4a
-       Cyber Teal / Cyan: #4b9296 / #215c6d
-       Sage Green / Neon Green: #83b389 / #3b6e4d
-       Crimson Red: #9c0d28 / #a80824
-       Slate: #3e4a54
-       Text Main: #d4e6e5
-    */
-
     html, body, [class*="css"]  {{
         background-color: #080c0d !important;
         color: #d4e6e5 !important;
@@ -91,7 +79,7 @@ def inject_cyberpunk_css():
         border: 2px solid #3b6e4d;
         box-shadow: 0 0 15px rgba(75, 146, 150, 0.3), inset 0 0 10px rgba(156, 13, 40, 0.2);
         border-radius: 4px;
-        margin-bottom: 20px;
+        margin-bottom: 15px;
         position: relative;
         overflow: hidden;
     }}
@@ -131,20 +119,21 @@ def inject_cyberpunk_css():
         margin-bottom: 20px;
     }}
 
-    /* Cyberpunk Buttons */
+    /* Cyberpunk Navigation Buttons */
     .stButton>button {{
         background: linear-gradient(90deg, #14221c 0%, #0e3e4a 100%) !important;
         color: #83b389 !important;
         border: 1px solid #4b9296 !important;
         border-left: 3px solid #a80824 !important;
         font-family: 'Orbitron', sans-serif !important;
-        font-size: 14px !important;
+        font-size: 13px !important;
         font-weight: 600 !important;
         letter-spacing: 1.5px !important;
         text-transform: uppercase !important;
-        padding: 10px 24px !important;
+        padding: 10px 20px !important;
         transition: all 0.3s ease !important;
         box-shadow: 0 0 10px rgba(14, 62, 74, 0.4) !important;
+        width: 100% !important;
     }}
 
     .stButton>button:hover {{

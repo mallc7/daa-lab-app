@@ -44,19 +44,24 @@ st.markdown(f'''
 </div>
 ''', unsafe_allow_html=True)
 
-# --- TOP EXPERIMENT SWITCHER BAR ---
-st.markdown("<div style='font-family:Orbitron; color:#83b389; font-size:14px; margin-bottom:8px; font-weight:bold;'>SELECT LAB EXPERIMENT:</div>", unsafe_allow_html=True)
+# Session state initialization for navbar
+if "selected_experiment" not in st.session_state:
+    st.session_state.selected_experiment = "Experiment 1: Implement MinMax Algorithm"
 
-selected_experiment = st.radio(
-    "Select Lab Experiment Main",
-    [
-        "Experiment 1: Implement MinMax Algorithm",
-        "Experiment 2: Implement Merge Sort and Quick Sort"
-    ],
-    horizontal=True,
-    label_visibility="collapsed",
-    key="main_exp_switcher"
-)
+# --- TOP HORIZONTAL NAVIGATION BAR ---
+nav_col1, nav_col2 = st.columns(2)
+
+with nav_col1:
+    btn1 = st.button("EXPERIMENT 1: MIN-MAX ALGORITHM", key="nav_exp1", use_container_width=True)
+    if btn1:
+        st.session_state.selected_experiment = "Experiment 1: Implement MinMax Algorithm"
+        st.rerun()
+
+with nav_col2:
+    btn2 = st.button("EXPERIMENT 2: MERGE SORT & QUICK SORT", key="nav_exp2", use_container_width=True)
+    if btn2:
+        st.session_state.selected_experiment = "Experiment 2: Implement Merge Sort and Quick Sort"
+        st.rerun()
 
 st.markdown("<br/>", unsafe_allow_html=True)
 
@@ -66,6 +71,19 @@ st.sidebar.markdown('''
 DAA EXPERIMENTS
 </div>
 ''', unsafe_allow_html=True)
+
+selected_experiment = st.sidebar.selectbox(
+    "Select Lab Experiment",
+    [
+        "Experiment 1: Implement MinMax Algorithm",
+        "Experiment 2: Implement Merge Sort and Quick Sort"
+    ],
+    index=0 if st.session_state.selected_experiment.startswith("Experiment 1") else 1,
+    key="sidebar_exp_select"
+)
+
+# Keep session state in sync with sidebar selection
+st.session_state.selected_experiment = selected_experiment
 
 if selected_experiment.startswith("Experiment 1"):
     st.sidebar.markdown('''
