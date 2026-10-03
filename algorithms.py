@@ -1,15 +1,25 @@
 import matplotlib.pyplot as plt
 import networkx as nx
+import random
+import string
+import sys
+import time
+import tracemalloc
+from time import perf_counter
 
-steps = []
+# Increase recursion limit for deep recursion tests
+sys.setrecursionlimit(300000)
+
+# --- EXPERIMENT 1: MINMAX ---
+steps_minmax = []
 
 def run_minmax(arr):
     """
     Runs Divide and Conquer MinMax on arr.
     Returns: (G, root_id, steps, maximum, minimum)
     """
-    global steps
-    steps = []
+    global steps_minmax
+    steps_minmax = []
     
     G = nx.DiGraph()
     n = len(arr)
@@ -42,8 +52,8 @@ def run_minmax(arr):
         if parent:
             G.add_edge(parent, node_id, label=edge_label)
             
-        step_num = len(steps) + 1
-        steps.append({
+        step_num = len(steps_minmax) + 1
+        steps_minmax.append({
             "step": step_num,
             "i": i,
             "j": j,
@@ -55,7 +65,7 @@ def run_minmax(arr):
         return mx, mn
 
     maximum, minimum = maxmin(0, n - 1)
-    return G, root_id, steps, maximum, minimum
+    return G, root_id, steps_minmax, maximum, minimum
 
 
 def hierarchy_pos(G, root, width=1.0, vert_gap=0.2, vert_loc=0, xcenter=0.5, pos=None):
@@ -103,7 +113,6 @@ def render_cyberpunk_tree(G, root_id, final_min, final_max):
         pad=18
     )
 
-    # Draw edges with Cyber Teal neon glow effect
     nx.draw_networkx_edges(
         G, pos,
         arrowstyle="-",
@@ -112,7 +121,6 @@ def render_cyberpunk_tree(G, root_id, final_min, final_max):
         ax=ax
     )
 
-    # Draw edge labels (L / R)
     nx.draw_networkx_edge_labels(
         G, pos,
         edge_labels=edge_labels,
@@ -123,7 +131,6 @@ def render_cyberpunk_tree(G, root_id, final_min, final_max):
         ax=ax
     )
 
-    # Draw node text cards
     for node, (x, y) in pos.items():
         is_root = (node == root_id)
         border_color = '#a80824' if is_root else '#3b6e4d'
@@ -148,5 +155,293 @@ def render_cyberpunk_tree(G, root_id, final_min, final_max):
         )
 
     plt.axis("off")
+    plt.tight_layout()
+    return fig
+
+
+# --- EXPERIMENT 2: MERGE SORT & QUICK SORT ---
+
+def run_mergesort_trace(input_elements):
+    """
+    Executes Merge Sort with partition state tracking matching the PDF implementation.
+    Returns: (sorted_array, trace_lines)
+    """
+    a = list(input_elements)
+    b = [None] * len(a)
+    trace_lines = []
+
+    def format_partitioned_array(low, mid, high):
+        formatted = []
+        for idx, val in enumerate(a):
+            formatted.append(str(val))
+            if (idx == mid or idx == high) and idx != len(a) - 1:
+                formatted.append("|")
+        return " ".join(formatted)
+
+    def merge(low, mid, high):
+        nonlocal a, b
+        h = low
+        j = mid + 1
+        i = low
+
+        while h <= mid and j <= high:
+            if a[h] <= a[j]:
+                b[i] = a[h]
+                h += 1
+            else:
+                b[i] = a[j]
+                j += 1
+            i += 1
+
+        if h > mid:
+            for k in range(j, high + 1):
+                b[i] = a[k]
+                i += 1
+        else:
+            for k in range(h, mid + 1):
+                b[i] = a[k]
+                i += 1
+
+        for k in range(low, high + 1):
+            a[k] = b[k]
+
+        trace_lines.append(format_partitioned_array(low, mid, high))
+
+    def merge_sort(low, high):
+        if low < high:
+            mid = (low + high) // 2
+            trace_lines.append(format_partitioned_array(low, mid, high))
+            merge_sort(low, mid)
+            merge_sort(mid + 1, high)
+            merge(low, mid, high)
+
+    if len(a) > 0:
+        merge_sort(0, len(a) - 1)
+
+    return a, trace_lines
+
+
+def run_quicksort_trace(input_elements):
+    """
+    Executes Quick Sort with pivot & boundary tracking matching PDF implementation (descending sort).
+    Returns: (sorted_array, trace_steps)
+    """
+    arr = list(input_elements)
+    trace_steps = []
+
+    def format_list(pivot_idx=-1, low=-1, high=-1):
+        items = []
+        for idx, val in enumerate(arr):
+            if pivot_idx != -1 and idx == low and pivot_idx == low:
+                items.append("[]")
+            if idx == pivot_idx:
+                items.append(f"[{val}]")
+            else:
+                items.append(str(val))
+            if pivot_idx != -1 and idx == high and pivot_idx == high:
+                items.append("[]")
+        return "[" + ", ".join(items) + "]"
+
+    def partition(low, high):
+        try:
+            pivot = float(arr[high]) if isinstance(arr[high], (int, float, str)) and str(arr[high]).replace('-', '').replace('.', '').isdigit() else arr[high]
+        except ValueError:
+            pivot = arr[high]
+
+        i = low - 1
+
+        for j in range(low, high):
+            try:
+                val_j = float(arr[j]) if str(arr[j]).replace('-', '').replace('.', '').isdigit() else arr[j]
+                val_pivot = float(pivot) if str(pivot).replace('-', '').replace('.', '').isdigit() else pivot
+                cond = val_j > val_pivot
+            except ValueError:
+                cond = str(arr[j]) > str(pivot)
+
+            if cond:
+                i += 1
+                arr[i], arr[j] = arr[j], arr[i]
+
+        arr[i + 1], arr[high] = arr[high], arr[i + 1]
+        return i + 1
+
+    def quick_sort(low, high):
+        if low < high:
+            pivot_idx = partition(low, high)
+            trace_steps.append({
+                "array_snapshot": format_list(pivot_idx, low, high),
+                "pivot_val": str(arr[pivot_idx]),
+                "pivot_idx": pivot_idx
+            })
+            quick_sort(low, pivot_idx - 1)
+            quick_sort(pivot_idx + 1, high)
+
+    trace_steps.append({
+        "array_snapshot": format_list(),
+        "pivot_val": "Initial",
+        "pivot_idx": -1
+    })
+
+    if len(arr) > 0:
+        quick_sort(0, len(arr) - 1)
+
+    return arr, trace_steps
+
+
+# --- BENCHMARKING GENERATOR & RUNNER ---
+
+def generate_benchmark_data(data_type, n):
+    """
+    Generates dataset matching the PDF benchmark specs:
+    - Integers: random int 1000..9999 (or -10000..10000)
+    - Floats: round(random.uniform(0, 10000), 4)
+    - Alphabets: random letter choice
+    - Strings: random string length 3..8
+    """
+    random.seed(42 + n)
+    if data_type == "Integers":
+        return [random.randint(1000, 9999) for _ in range(n)]
+    elif data_type == "Floats":
+        return [round(random.uniform(0, 10000), 4) for _ in range(n)]
+    elif data_type == "Alphabets":
+        return [random.choice(string.ascii_letters) for _ in range(n)]
+    elif data_type == "Strings":
+        return [
+            "".join(random.choices(string.ascii_lowercase, k=random.randint(3, 8)))
+            for _ in range(n)
+        ]
+    return []
+
+
+def merge_sort_pure(a):
+    """Pure divide & conquer merge sort implementation for benchmarking."""
+    if len(a) <= 1:
+        return a
+    m = len(a) // 2
+    l, r = merge_sort_pure(a[:m]), merge_sort_pure(a[m:])
+    out = []
+    i = j = 0
+    while i < len(l) and j < len(r):
+        if l[i] <= r[j]:
+            out.append(l[i])
+            i += 1
+        else:
+            out.append(r[j])
+            j += 1
+    out.extend(l[i:])
+    out.extend(r[j:])
+    return out
+
+
+def quick_sort_pure(arr, low, high):
+    """Pure in-place quick sort implementation for benchmarking."""
+    if low < high:
+        pivot = arr[high]
+        i = low - 1
+        for j in range(low, high):
+            if arr[j] >= pivot:  # Consistent comparison
+                i += 1
+                arr[i], arr[j] = arr[j], arr[i]
+        arr[i + 1], arr[high] = arr[high], arr[i + 1]
+        p = i + 1
+        quick_sort_pure(arr, low, p - 1)
+        quick_sort_pure(arr, p + 1, high)
+
+
+def run_benchmarks(sizes=[1000, 2500, 5000, 7500, 10000], types=["Integers", "Floats", "Alphabets", "Strings"]):
+    """
+    Runs benchmarking for Merge Sort and Quick Sort measuring Time (s) and Peak Memory (KiB).
+    Returns dict structure with results.
+    """
+    results = {
+        "Merge Sort": {"time": {}, "memory": {}},
+        "Quick Sort": {"time": {}, "memory": {}}
+    }
+
+    for t in types:
+        results["Merge Sort"]["time"][t] = {}
+        results["Merge Sort"]["memory"][t] = {}
+        results["Quick Sort"]["time"][t] = {}
+        results["Quick Sort"]["memory"][t] = {}
+
+        for n in sizes:
+            data = generate_benchmark_data(t, n)
+
+            # Benchmark Merge Sort (Time & Memory)
+            tracemalloc.start()
+            s_time = perf_counter()
+            _ = merge_sort_pure(list(data))
+            e_time = perf_counter()
+            _, peak_mem = tracemalloc.get_traced_memory()
+            tracemalloc.stop()
+
+            results["Merge Sort"]["time"][t][n] = e_time - s_time
+            results["Merge Sort"]["memory"][t][n] = peak_mem / 1024.0
+
+            # Benchmark Quick Sort (Time & Memory)
+            qs_data = list(data)
+            tracemalloc.start()
+            s_time = perf_counter()
+            quick_sort_pure(qs_data, 0, len(qs_data) - 1)
+            e_time = perf_counter()
+            _, peak_mem = tracemalloc.get_traced_memory()
+            tracemalloc.stop()
+
+            results["Quick Sort"]["time"][t][n] = e_time - s_time
+            results["Quick Sort"]["memory"][t][n] = peak_mem / 1024.0
+
+    return results
+
+
+def render_benchmark_charts(results, selected_data_type):
+    """
+    Renders 2 Cyberpunk-styled comparison line charts for Time (seconds) and Space (KiB).
+    """
+    sizes = sorted(list(results["Merge Sort"]["time"][selected_data_type].keys()))
+    
+    ms_times = [results["Merge Sort"]["time"][selected_data_type][n] for n in sizes]
+    qs_times = [results["Quick Sort"]["time"][selected_data_type][n] for n in sizes]
+
+    ms_mems = [results["Merge Sort"]["memory"][selected_data_type][n] for n in sizes]
+    qs_mems = [results["Quick Sort"]["memory"][selected_data_type][n] for n in sizes]
+
+    # Create figure with 2 subplots (Time & Space)
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14, 5.5), facecolor='#080c0d')
+    ax1.set_facecolor('#0d1618')
+    ax2.set_facecolor('#0d1618')
+
+    # --- CHART 1: EXECUTION TIME (SECONDS) ---
+    ax1.plot(sizes, ms_times, marker='o', linewidth=2.2, color='#4b9296', label='Merge Sort', markersize=6)
+    ax1.plot(sizes, qs_times, marker='s', linewidth=2.2, color='#a80824', label='Quick Sort', markersize=6)
+    
+    ax1.set_title(f"TIME COMPLEXITY PERFORMANCE ({selected_data_type.upper()})", color='#83b389', fontfamily='monospace', fontsize=11, fontweight='bold', pad=12)
+    ax1.set_xlabel("Input Size (N)", color='#83b389', fontfamily='monospace', fontsize=9)
+    ax1.set_ylabel("Time in Seconds (s)", color='#83b389', fontfamily='monospace', fontsize=9)
+    ax1.tick_params(colors='#d4e6e5', labelsize=8)
+    ax1.grid(True, linestyle='--', alpha=0.25, color='#215c6d')
+    ax1.legend(facecolor='#14221c', edgecolor='#4b9296', labelcolor='#d4e6e5')
+
+    # Add data point value annotations
+    for i, txt in enumerate(ms_times):
+        ax1.annotate(f"{txt:.3f}s", (sizes[i], ms_times[i]), textcoords="offset points", xytext=(0,6), ha='center', color='#4b9296', fontsize=7.5, fontfamily='monospace')
+    for i, txt in enumerate(qs_times):
+        ax1.annotate(f"{txt:.3f}s", (sizes[i], qs_times[i]), textcoords="offset points", xytext=(0,-12), ha='center', color='#ff7b93', fontsize=7.5, fontfamily='monospace')
+
+    # --- CHART 2: PEAK MEMORY USAGE (KiB) ---
+    ax2.plot(sizes, ms_mems, marker='o', linewidth=2.2, color='#83b389', label='Merge Sort', markersize=6)
+    ax2.plot(sizes, qs_mems, marker='s', linewidth=2.2, color='#ff7b93', label='Quick Sort', markersize=6)
+    
+    ax2.set_title(f"SPACE COMPLEXITY / PEAK MEMORY ({selected_data_type.upper()})", color='#83b389', fontfamily='monospace', fontsize=11, fontweight='bold', pad=12)
+    ax2.set_xlabel("Input Size (N)", color='#83b389', fontfamily='monospace', fontsize=9)
+    ax2.set_ylabel("Peak Memory (KiB)", color='#83b389', fontfamily='monospace', fontsize=9)
+    ax2.tick_params(colors='#d4e6e5', labelsize=8)
+    ax2.grid(True, linestyle='--', alpha=0.25, color='#215c6d')
+    ax2.legend(facecolor='#14221c', edgecolor='#83b389', labelcolor='#d4e6e5')
+
+    for i, txt in enumerate(ms_mems):
+        ax2.annotate(f"{txt:.1f}K", (sizes[i], ms_mems[i]), textcoords="offset points", xytext=(0,6), ha='center', color='#83b389', fontsize=7.5, fontfamily='monospace')
+    for i, txt in enumerate(qs_mems):
+        ax2.annotate(f"{txt:.1f}K", (sizes[i], qs_mems[i]), textcoords="offset points", xytext=(0,-12), ha='center', color='#ff7b93', fontsize=7.5, fontfamily='monospace')
+
     plt.tight_layout()
     return fig

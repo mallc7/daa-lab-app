@@ -53,28 +53,51 @@ DAA EXPERIMENTS
 
 selected_experiment = st.sidebar.selectbox(
     "Select Lab Experiment",
-    ["Experiment 1: Implement MinMax Algorithm"],
+    [
+        "Experiment 1: Implement MinMax Algorithm",
+        "Experiment 2: Implement Merge Sort and Quick Sort"
+    ],
     index=0
 )
 
-st.sidebar.markdown('''
-<div class="cyber-card" style="margin-top:20px; font-size:13px;">
-    <div style="font-family:'Orbitron',sans-serif; color:#4b9296; font-size:14px; font-weight:bold; margin-bottom:8px;">
-        ALGORITHM INFO
+# Dynamic Sidebar Info
+if selected_experiment.startswith("Experiment 1"):
+    st.sidebar.markdown('''
+    <div class="cyber-card" style="margin-top:20px; font-size:13px;">
+        <div style="font-family:'Orbitron',sans-serif; color:#4b9296; font-size:14px; font-weight:bold; margin-bottom:8px;">
+            ALGORITHM INFO
+        </div>
+        <div style="color:#d4e6e5; line-height:1.4;">
+            <b>Divide & Conquer MinMax:</b><br/>
+            Splits array into left and right halves recursively until 1 or 2 elements remain.<br/><br/>
+            <b>Comparisons:</b><br/>
+            \( T(n) = 2T(n/2) + 2 \)<br/>
+            Total comparisons: \(\\frac{3n}{2} - 2\)<br/>
+            vs Naive: \(2(n-1)\)
+        </div>
     </div>
-    <div style="color:#d4e6e5; line-height:1.4;">
-        <b>Divide & Conquer MinMax:</b><br/>
-        Splits array into left and right halves recursively until 1 or 2 elements remain.<br/><br/>
-        <b>Comparisons:</b><br/>
-        \( T(n) = 2T(n/2) + 2 \)<br/>
-        Total comparisons: \(\\frac{3n}{2} - 2\)<br/>
-        vs Naive: \(2(n-1)\)
+    ''', unsafe_allow_html=True)
+else:
+    st.sidebar.markdown('''
+    <div class="cyber-card" style="margin-top:20px; font-size:13px;">
+        <div style="font-family:'Orbitron',sans-serif; color:#4b9296; font-size:14px; font-weight:bold; margin-bottom:8px;">
+            ALGORITHM INFO
+        </div>
+        <div style="color:#d4e6e5; line-height:1.4;">
+            <b>Merge Sort:</b><br/>
+            Divide & Conquer | Stable<br/>
+            Time: \(O(n \log n)\)<br/>
+            Space: \(O(n)\)<br/><br/>
+            <b>Quick Sort:</b><br/>
+            Partitioning | In-place<br/>
+            Time: Avg \(O(n \log n)\), Worst \(O(n^2)\)<br/>
+            Space: \(O(\log n)\)
+        </div>
     </div>
-</div>
-''', unsafe_allow_html=True)
+    ''', unsafe_allow_html=True)
 
 
-# Source Code of Experiment 1B
+# --- SOURCE CODES ---
 EXP1B_SOURCE_CODE = '''import matplotlib.pyplot as plt
 import networkx as nx
 
@@ -113,90 +136,111 @@ def maxmin(i, j, G, parent=None, edge_label=""):
     )
 
     return mx, mn
+'''
 
-def hierarchy_pos(
-    G, root, width=1.0, vert_gap=0.2, vert_loc=0, xcenter=0.5, pos=None
-):
-    """Calculates top-down binary tree positions for NetworkX nodes."""
-    if pos is None:
-        pos = {root: (xcenter, vert_loc)}
+MERGESORT_SOURCE_CODE = '''# Code: MergeSort
+a = []
+b = []
+
+def print_partitioned_array(low, mid, high):
+    formatted_output = []
+    for idx, val in enumerate(a):
+        formatted_output.append(str(val))
+        if (idx == mid or idx == high) and idx != len(a) - 1:
+            formatted_output.append("|")
+    print(" ".join(formatted_output))
+
+def merge(low, mid, high):
+    global a, b
+    h = low
+    j = mid + 1
+    i = low
+    while h <= mid and j <= high:
+        if a[h] <= a[j]:
+            b[i] = a[h]
+            h = h + 1
+        else:
+            b[i] = a[j]
+            j = j + 1
+        i = i + 1
+    if h > mid:
+        for k in range(j, high + 1):
+            b[i] = a[k]
+            i = i + 1
     else:
-        pos[root] = (xcenter, vert_loc)
+        for k in range(h, mid + 1):
+            b[i] = a[k]
+            i = i + 1
+    for k in range(low, high + 1):
+        a[k] = b[k]
+    print_partitioned_array(low, mid, high)
 
-    children = list(G.neighbors(root))
-    if children:
-        dx = width / len(children)
-        next_x = xcenter - width / 2 + dx / 2
-        for child in children:
-            pos = hierarchy_pos(
-                G,
-                child,
-                width=dx,
-                vert_gap=vert_gap,
-                vert_loc=vert_loc - vert_gap,
-                xcenter=next_x,
-                pos=pos,
-            )
-            next_x += dx
-    return pos
+def merge_sort(low, high):
+    if low < high:
+        mid = (low + high) // 2
+        print_partitioned_array(low, mid, high)
+        merge_sort(low, mid)
+        merge_sort(mid + 1, high)
+        merge(low, mid, high)
 
-def draw_final_tree(G, root_id, final_min, final_max):
-    pos = hierarchy_pos(G, root_id)
-    labels = nx.get_node_attributes(G, "label")
+user_input = input("Enter elements separated by spaces: ")
+a = user_input.split()
+b = [None] * len(a)
+print("\\nTrace of All Array States:")
+merge_sort(0, len(a) - 1)
+print("\\nFinal Sorted Array:")
+print(" ".join(a))
+'''
 
-    fig, ax = plt.subplots(figsize=(10, 6))
+QUICKSORT_SOURCE_CODE = '''# Code: QuickSort
+import os
+import random
+import string
+import sys
+import time
+import tracemalloc
 
-    plt.title(
-        f"Divide & Conquer Min-Max Final Tree\\nFINAL RESULT -> Minimum = {final_min} | Maximum = {final_max}",
-        fontsize=12,
-        fontweight="bold",
-    )
+def quick_sort(arr, low, high):
+    if low < high:
+        pivot_index = partition(arr, low, high)
+        print_list(arr, pivot_index, low, high)
+        quick_sort(arr, low, pivot_index - 1)
+        quick_sort(arr, low, pivot_index + 1)
 
-    nx.draw_networkx_edges(G, pos, arrowstyle="-", edge_color="black", width=1.2, ax=ax)
+def partition(arr, low, high):
+    pivot = arr[high]
+    i = low - 1
+    for j in range(low, high):
+        if arr[j] > pivot:
+            i += 1
+            arr[i], arr[j] = arr[j], arr[i]
+    arr[i + 1], arr[high] = arr[high], arr[i + 1]
+    return i + 1
 
-    for node, (x, y) in pos.items():
-        ax.text(
-            x,
-            y,
-            labels[node],
-            ha="center",
-            va="center",
-            fontsize=8,
-            bbox=dict(boxstyle="square,pad=0.5", fc="white", ec="black", lw=1),
-        )
+def print_list(arr, pivot_idx=-1, low=-1, high=-1):
+    items = []
+    for idx, val in enumerate(arr):
+        if pivot_idx != -1 and idx == low and pivot_idx == low:
+            items.append("[]")
+        if idx == pivot_idx:
+            items.append(f"\\033[1;7m{val}\\033[0m")
+        else:
+            items.append(str(val))
+        if pivot_idx != -1 and idx == high and pivot_idx == high:
+            items.append("[]")
+    print("[" + ", ".join(items) + "]")
 
-    plt.axis("off")
-    plt.tight_layout()
-    plt.show()
-
-def main():
-    n = int(input("Enter number of elements: "))
-    data = input("Enter elements: ").split()
-
-    global arr
-    arr = list(map(int, data))
-
-    G = nx.DiGraph()
-    root_id = f"[0:{n-1}]"
-
-    maximum, minimum = maxmin(0, n - 1, G)
-
-    print("\\nExecution Steps:")
-    for s in steps:
-        print(
-            f"Step {s['step']}: i={s['i']}, j={s['j']} -> Min: {s['min']}, Max: {s['max']}"
-        )
-
-    print(f"\\nFinal Result -> Minimum: {minimum}, Maximum: {maximum}")
-
-    draw_final_tree(G, root_id, minimum, maximum)
-
-if __name__ == "__main__":
-    main()
+user_input = input("Enter elements separated by spaces: ")
+elements = user_input.split()
+print("\\nQuick Sort Steps:")
+print_list(elements)
+quick_sort(elements, 0, len(elements) - 1)
+print("\\nSorted list in descending order:")
+print_list(elements)
 '''
 
 
-# Main Content Area
+# --- MAIN CONTENT ---
 if selected_experiment == "Experiment 1: Implement MinMax Algorithm":
     exp_aim = "Implementation of MinMax algorithm"
     
@@ -250,12 +294,9 @@ if selected_experiment == "Experiment 1: Implement MinMax Algorithm":
         if len(arr) > 16:
             st.warning("Note: Array length > 16 may cause dense recursion tree visualization.")
 
-        # Run Algorithm
         G, root_id, steps, maximum, minimum = algorithms.run_minmax(arr)
-
         st.markdown("<br/>", unsafe_allow_html=True)
 
-        # Output Results Banner
         c_res1, c_res2, c_res3 = st.columns([1, 1, 1])
         with c_res1:
             st.markdown(f'''
@@ -281,7 +322,6 @@ if selected_experiment == "Experiment 1: Implement MinMax Algorithm":
             </div>
             ''', unsafe_allow_html=True)
 
-        # Tabs for Visualization and Program Code
         tab1, tab2 = st.tabs(["RECURSION TREE VISUALIZATION", "PROGRAM SOURCE CODE"])
 
         with tab1:
@@ -293,6 +333,181 @@ if selected_experiment == "Experiment 1: Implement MinMax Algorithm":
             st.markdown("<br/>", unsafe_allow_html=True)
             st.markdown("<div style='font-family:Orbitron; color:#83b389; font-size:14px; margin-bottom:8px;'>EXPERIMENT 1B SOURCE CODE (exp1B.py)</div>", unsafe_allow_html=True)
             st.code(EXP1B_SOURCE_CODE, language="python")
+
+
+elif selected_experiment == "Experiment 2: Implement Merge Sort and Quick Sort":
+    exp_aim = "Implement Merge Sort and Quick Sort; measure performance on varying input sizes."
+
+    st.markdown('''
+    <div class="cyber-card">
+        <div style="font-family:'Orbitron',sans-serif; font-size:20px; color:#83b389; font-weight:bold; letter-spacing:1px;">
+            EXPERIMENT 2: Implement Merge Sort and Quick Sort
+        </div>
+        <div style="font-family:'Share Tech Mono',monospace; font-size:14px; color:#4b9296; margin-top:4px;">
+            <b>Aim:</b> Implement Merge Sort and Quick Sort; measure performance on varying input sizes.
+        </div>
+    </div>
+    ''', unsafe_allow_html=True)
+
+    tab_trace, tab_bench, tab_ms_code, tab_qs_code = st.tabs([
+        "SORTING INTERACTIVE TRACES",
+        "PERFORMANCE BENCHMARK DASHBOARD",
+        "MERGE SORT SOURCE CODE",
+        "QUICK SORT SOURCE CODE"
+    ])
+
+    with tab_trace:
+        st.markdown("<br/>", unsafe_allow_html=True)
+        col_algo, col_input = st.columns([1, 2])
+
+        with col_algo:
+            chosen_sort = st.radio("Select Sorting Algorithm", ["Merge Sort", "Quick Sort"])
+
+        with col_input:
+            if chosen_sort == "Merge Sort":
+                default_trace_input = "L F S R G C J M"
+            else:
+                default_trace_input = "-2 87 -1 -44 -40 -47 1 -64 95 77"
+
+            trace_user_input = st.text_input(
+                "Enter elements separated by spaces:",
+                value=default_trace_input,
+                key="trace_input_key"
+            )
+
+        elements_list = trace_user_input.split()
+
+        if elements_list:
+            if chosen_sort == "Merge Sort":
+                st.markdown("<div style='font-family:Orbitron; color:#83b389; font-size:14px; margin-top:15px;'>MERGE SORT STEP-BY-STEP PARTITION TRACE</div>", unsafe_allow_html=True)
+                sorted_arr, trace_lines = algorithms.run_mergesort_trace(elements_list)
+
+                st.markdown(f"<div style='font-family:Share Tech Mono; color:#4b9296; font-size:14px;'>Trace of All Array States:</div>", unsafe_allow_html=True)
+                
+                trace_box_content = "\n".join(trace_lines)
+                st.code(trace_box_content, language="text")
+
+                st.markdown(f"""
+                <div class="result-badge">
+                    <div class="result-title">FINAL SORTED ARRAY</div>
+                    <div class="result-val">{' '.join(sorted_arr)}</div>
+                </div>
+                """, unsafe_allow_html=True)
+
+            else:
+                st.markdown("<div style='font-family:Orbitron; color:#83b389; font-size:14px; margin-top:15px;'>QUICK SORT STEP-BY-STEP PARTITION TRACE</div>", unsafe_allow_html=True)
+                sorted_arr, trace_steps = algorithms.run_quicksort_trace(elements_list)
+
+                st.markdown(f"<div style='font-family:Share Tech Mono; color:#4b9296; font-size:14px;'>Quick Sort Partition Steps:</div>", unsafe_allow_html=True)
+
+                qs_box_lines = []
+                for step_info in trace_steps:
+                    qs_box_lines.append(step_info["array_snapshot"])
+
+                st.code("\n".join(qs_box_lines), language="text")
+
+                st.markdown(f"""
+                <div class="result-badge" style="border-color:#a80824;">
+                    <div class="result-title" style="color:#ff7b93;">FINAL SORTED ARRAY (DESCENDING ORDER)</div>
+                    <div class="result-val" style="color:#ff7b93;">[{', '.join(sorted_arr)}]</div>
+                </div>
+                """, unsafe_allow_html=True)
+
+    with tab_bench:
+        st.markdown("<br/>", unsafe_allow_html=True)
+        st.markdown("<div style='font-family:Orbitron; color:#83b389; font-size:16px; margin-bottom:10px;'>HIGH-TECH PERFORMANCE BENCHMARKING (TIME & SPACE)</div>", unsafe_allow_html=True)
+
+        col_b1, col_b2 = st.columns([1, 2])
+        with col_b1:
+            selected_type = st.selectbox(
+                "Select Data Type for Benchmarking Graph",
+                ["Integers", "Floats", "Alphabets", "Strings"],
+                index=0
+            )
+
+        with col_b2:
+            st.write("")
+            run_live = st.button("RUN LIVE BENCHMARK (TEST ALL INPUT SIZES)")
+
+        # Persistent session state for benchmark results
+        if "benchmark_data" not in st.session_state or run_live:
+            with st.spinner("Executing time (s) & peak memory (KiB) benchmarks across N = [1000, 2500, 5000, 7500, 10000]..."):
+                st.session_state["benchmark_data"] = algorithms.run_benchmarks(
+                    sizes=[1000, 2500, 5000, 7500, 10000],
+                    types=["Integers", "Floats", "Alphabets", "Strings"]
+                )
+
+        results = st.session_state["benchmark_data"]
+
+        # Render Cyberpunk Charts
+        chart_fig = algorithms.render_benchmark_charts(results, selected_type)
+        st.pyplot(chart_fig, use_container_width=True)
+
+        # Comparative Data Tables
+        st.markdown("<div style='font-family:Orbitron; color:#4b9296; font-size:14px; margin-top:20px; margin-bottom:8px;'>BENCHMARK DATA SUMMARY TABLES</div>", unsafe_allow_html=True)
+        
+        sizes = [1000, 2500, 5000, 7500, 10000]
+
+        # Table 1: Execution Time
+        time_rows = ""
+        for t in ["Integers", "Floats", "Alphabets", "Strings"]:
+            row_cells = "".join([f"<td>{results['Merge Sort']['time'][t][n]:.6f}s / {results['Quick Sort']['time'][t][n]:.6f}s</td>" for n in sizes])
+            time_rows += f"<tr><td><b>{t}</b></td>{row_cells}</tr>"
+
+        st.markdown(f"""
+        <div style='font-family:Share Tech Mono; color:#83b389; font-size:13px; margin-top:10px;'><b>EXECUTION TIME (Merge Sort / Quick Sort in seconds):</b></div>
+        <table class="cyber-table">
+            <thead>
+                <tr>
+                    <th>DATA TYPE</th>
+                    <th>N = 1000</th>
+                    <th>N = 2500</th>
+                    <th>N = 5000</th>
+                    <th>N = 7500</th>
+                    <th>N = 10000</th>
+                </tr>
+            </thead>
+            <tbody>
+                {time_rows}
+            </tbody>
+        </table>
+        """, unsafe_allow_html=True)
+
+        # Table 2: Memory Usage
+        mem_rows = ""
+        for t in ["Integers", "Floats", "Alphabets", "Strings"]:
+            row_cells = "".join([f"<td>{results['Merge Sort']['memory'][t][n]:.2f} / {results['Quick Sort']['memory'][t][n]:.2f}</td>" for n in sizes])
+            mem_rows += f"<tr><td><b>{t}</b></td>{row_cells}</tr>"
+
+        st.markdown(f"""
+        <div style='font-family:Share Tech Mono; color:#ff7b93; font-size:13px; margin-top:15px;'><b>PEAK MEMORY USAGE (Merge Sort / Quick Sort in KiB):</b></div>
+        <table class="cyber-table">
+            <thead>
+                <tr>
+                    <th>DATA TYPE</th>
+                    <th>N = 1000</th>
+                    <th>N = 2500</th>
+                    <th>N = 5000</th>
+                    <th>N = 7500</th>
+                    <th>N = 10000</th>
+                </tr>
+            </thead>
+            <tbody>
+                {mem_rows}
+            </tbody>
+        </table>
+        """, unsafe_allow_html=True)
+
+    with tab_ms_code:
+        st.markdown("<br/>", unsafe_allow_html=True)
+        st.markdown("<div style='font-family:Orbitron; color:#83b389; font-size:14px; margin-bottom:8px;'>MERGE SORT SOURCE CODE (MergeSort.py)</div>", unsafe_allow_html=True)
+        st.code(MERGESORT_SOURCE_CODE, language="python")
+
+    with tab_qs_code:
+        st.markdown("<br/>", unsafe_allow_html=True)
+        st.markdown("<div style='font-family:Orbitron; color:#83b389; font-size:14px; margin-bottom:8px;'>QUICK SORT SOURCE CODE (QuickSort.py)</div>", unsafe_allow_html=True)
+        st.code(QUICKSORT_SOURCE_CODE, language="python")
+
 
 # Footer
 st.markdown(f'''
