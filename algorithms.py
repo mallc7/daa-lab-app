@@ -159,11 +159,11 @@ def render_cyberpunk_tree(G, root_id, final_min, final_max):
     return fig
 
 
-# --- EXPERIMENT 2: MERGE SORT & QUICK SORT ---
+# --- EXPERIMENT 2: MERGE SORT & QUICK SORT TRACES ---
 
 def run_mergesort_trace(input_elements):
     """
-    Executes Merge Sort with partition state tracking matching the PDF implementation.
+    Executes Merge Sort with partition state tracking matching PDF implementation.
     Returns: (sorted_array, trace_lines)
     """
     a = list(input_elements)
@@ -288,6 +288,198 @@ def run_quicksort_trace(input_elements):
     return arr, trace_steps
 
 
+# --- EXPERIMENT 2: RECURSION TREES FOR MERGE SORT & QUICK SORT ---
+
+node_counter = 0
+
+def run_mergesort_tree(input_elements):
+    """
+    Constructs the Merge Sort Recursion Tree as a NetworkX DiGraph.
+    Returns: (G, root_id, sorted_array)
+    """
+    global node_counter
+    node_counter = 0
+    G = nx.DiGraph()
+    arr = list(input_elements)
+    n = len(arr)
+
+    if n == 0:
+        return G, "", []
+
+    def merge_sub(l_arr, r_arr):
+        merged = []
+        i = j = 0
+        while i < len(l_arr) and j < len(r_arr):
+            if str(l_arr[i]) <= str(r_arr[j]):
+                merged.append(l_arr[i])
+                i += 1
+            else:
+                merged.append(r_arr[j])
+                j += 1
+        merged.extend(l_arr[i:])
+        merged.extend(r_arr[j:])
+        return merged
+
+    def ms_recurse(sub, low, high, parent=None, edge_label=""):
+        global node_counter
+        node_counter += 1
+        curr_id = f"MS_{low}_{high}_{node_counter}"
+
+        if len(sub) <= 1:
+            label = f"[{low}:{high}]\nSub: {sub}"
+            G.add_node(curr_id, label=label)
+            if parent:
+                G.add_edge(parent, curr_id, label=edge_label)
+            return curr_id, sub
+
+        mid = (low + high) // 2
+        left_sub = sub[:len(sub)//2]
+        right_sub = sub[len(sub)//2:]
+
+        # Add parent node first
+        label = f"[{low}:{high}]\nSub: {sub}"
+        G.add_node(curr_id, label=label)
+        if parent:
+            G.add_edge(parent, curr_id, label=edge_label)
+
+        l_id, sorted_l = ms_recurse(left_sub, low, mid, curr_id, "L")
+        r_id, sorted_r = ms_recurse(right_sub, mid + 1, high, curr_id, "R")
+
+        sorted_res = merge_sub(sorted_l, sorted_r)
+        
+        # Update label with merged result
+        G.nodes[curr_id]['label'] = f"[{low}:{high}]\n{sub}\nMerged: {sorted_res}"
+        return curr_id, sorted_res
+
+    root_id, final_sorted = ms_recurse(arr, 0, n - 1)
+    return G, root_id, final_sorted
+
+
+def run_quicksort_tree(input_elements):
+    """
+    Constructs the Quick Sort Recursion Tree as a NetworkX DiGraph.
+    Returns: (G, root_id, sorted_array)
+    """
+    global node_counter
+    node_counter = 0
+    G = nx.DiGraph()
+    arr = list(input_elements)
+    n = len(arr)
+
+    if n == 0:
+        return G, "", []
+
+    def qs_recurse(sub, low, high, parent=None, edge_label=""):
+        global node_counter
+        node_counter += 1
+        curr_id = f"QS_{low}_{high}_{node_counter}"
+
+        if len(sub) <= 1:
+            label = f"[{low}:{high}]\nSub: {sub}"
+            G.add_node(curr_id, label=label)
+            if parent:
+                G.add_edge(parent, curr_id, label=edge_label)
+            return curr_id, sub
+
+        pivot = sub[-1]
+        left_part = [x for x in sub[:-1] if str(x) >= str(pivot)] # Descending order matching PDF
+        right_part = [x for x in sub[:-1] if str(x) < str(pivot)]
+
+        label = f"[{low}:{high}]\nPivot: {pivot}\nSub: {sub}"
+        G.add_node(curr_id, label=label)
+        if parent:
+            G.add_edge(parent, curr_id, label=edge_label)
+
+        sorted_l = []
+        sorted_r = []
+
+        if left_part:
+            l_id, sorted_l = qs_recurse(left_part, low, low + len(left_part) - 1, curr_id, "L")
+        if right_part:
+            r_id, sorted_r = qs_recurse(right_part, low + len(left_part) + 1, high, curr_id, "R")
+
+        sorted_res = sorted_l + [pivot] + sorted_r
+        G.nodes[curr_id]['label'] = f"[{low}:{high}]\nPivot: {pivot}\nResult: {sorted_res}"
+        return curr_id, sorted_res
+
+    root_id, final_sorted = qs_recurse(arr, 0, n - 1)
+    return G, root_id, final_sorted
+
+
+def render_cyberpunk_sort_tree(G, root_id, title_text):
+    """
+    Renders any recursion tree (Merge Sort / Quick Sort) using Matplotlib styled with Cyberpunk palette.
+    """
+    if not root_id or len(G) == 0:
+        fig, ax = plt.subplots(figsize=(6, 3), facecolor='#080c0d')
+        ax.set_facecolor('#080c0d')
+        ax.text(0.5, 0.5, "Empty Tree", color='#83b389', ha='center', va='center')
+        plt.axis("off")
+        return fig
+
+    pos = hierarchy_pos(G, root_id)
+    labels = nx.get_node_attributes(G, "label")
+    edge_labels = nx.get_edge_attributes(G, "label")
+
+    fig, ax = plt.subplots(figsize=(11, 7), facecolor='#080c0d')
+    ax.set_facecolor('#080c0d')
+
+    plt.title(
+        title_text,
+        fontsize=12,
+        fontweight="bold",
+        color='#83b389',
+        fontfamily='monospace',
+        pad=18
+    )
+
+    nx.draw_networkx_edges(
+        G, pos,
+        arrowstyle="-",
+        edge_color="#4b9296",
+        width=1.8,
+        ax=ax
+    )
+
+    if edge_labels:
+        nx.draw_networkx_edge_labels(
+            G, pos,
+            edge_labels=edge_labels,
+            font_color='#83b389',
+            font_size=9,
+            font_family='monospace',
+            bbox=dict(boxstyle="square,pad=0.2", fc="#0e3e4a", ec="#215c6d", lw=1),
+            ax=ax
+        )
+
+    for node, (x, y) in pos.items():
+        is_root = (node == root_id)
+        border_color = '#a80824' if is_root else '#3b6e4d'
+        bg_color = '#1f1317' if is_root else '#14221c'
+        text_color = '#ff7b93' if is_root else '#83b389'
+
+        ax.text(
+            x,
+            y,
+            labels[node],
+            ha="center",
+            va="center",
+            fontsize=8.0,
+            fontfamily="monospace",
+            color=text_color,
+            bbox=dict(
+                boxstyle="round,pad=0.5",
+                fc=bg_color,
+                ec=border_color,
+                lw=1.5
+            )
+        )
+
+    plt.axis("off")
+    plt.tight_layout()
+    return fig
+
+
 # --- BENCHMARKING GENERATOR & RUNNER ---
 
 def generate_benchmark_data(data_type, n):
@@ -339,7 +531,7 @@ def quick_sort_pure(arr, low, high):
         pivot = arr[high]
         i = low - 1
         for j in range(low, high):
-            if arr[j] >= pivot:  # Consistent comparison
+            if arr[j] >= pivot:
                 i += 1
                 arr[i], arr[j] = arr[j], arr[i]
         arr[i + 1], arr[high] = arr[high], arr[i + 1]
@@ -405,12 +597,11 @@ def render_benchmark_charts(results, selected_data_type):
     ms_mems = [results["Merge Sort"]["memory"][selected_data_type][n] for n in sizes]
     qs_mems = [results["Quick Sort"]["memory"][selected_data_type][n] for n in sizes]
 
-    # Create figure with 2 subplots (Time & Space)
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14, 5.5), facecolor='#080c0d')
     ax1.set_facecolor('#0d1618')
     ax2.set_facecolor('#0d1618')
 
-    # --- CHART 1: EXECUTION TIME (SECONDS) ---
+    # CHART 1: EXECUTION TIME (SECONDS)
     ax1.plot(sizes, ms_times, marker='o', linewidth=2.2, color='#4b9296', label='Merge Sort', markersize=6)
     ax1.plot(sizes, qs_times, marker='s', linewidth=2.2, color='#a80824', label='Quick Sort', markersize=6)
     
@@ -421,13 +612,12 @@ def render_benchmark_charts(results, selected_data_type):
     ax1.grid(True, linestyle='--', alpha=0.25, color='#215c6d')
     ax1.legend(facecolor='#14221c', edgecolor='#4b9296', labelcolor='#d4e6e5')
 
-    # Add data point value annotations
     for i, txt in enumerate(ms_times):
         ax1.annotate(f"{txt:.3f}s", (sizes[i], ms_times[i]), textcoords="offset points", xytext=(0,6), ha='center', color='#4b9296', fontsize=7.5, fontfamily='monospace')
     for i, txt in enumerate(qs_times):
         ax1.annotate(f"{txt:.3f}s", (sizes[i], qs_times[i]), textcoords="offset points", xytext=(0,-12), ha='center', color='#ff7b93', fontsize=7.5, fontfamily='monospace')
 
-    # --- CHART 2: PEAK MEMORY USAGE (KiB) ---
+    # CHART 2: PEAK MEMORY USAGE (KiB)
     ax2.plot(sizes, ms_mems, marker='o', linewidth=2.2, color='#83b389', label='Merge Sort', markersize=6)
     ax2.plot(sizes, qs_mems, marker='s', linewidth=2.2, color='#ff7b93', label='Quick Sort', markersize=6)
     

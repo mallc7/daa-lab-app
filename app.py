@@ -349,8 +349,9 @@ elif selected_experiment == "Experiment 2: Implement Merge Sort and Quick Sort":
     </div>
     ''', unsafe_allow_html=True)
 
-    tab_trace, tab_bench, tab_ms_code, tab_qs_code = st.tabs([
+    tab_trace, tab_tree, tab_bench, tab_ms_code, tab_qs_code = st.tabs([
         "SORTING INTERACTIVE TRACES",
+        "RECURSION TREE VISUALIZATIONS",
         "PERFORMANCE BENCHMARK DASHBOARD",
         "MERGE SORT SOURCE CODE",
         "QUICK SORT SOURCE CODE"
@@ -361,7 +362,7 @@ elif selected_experiment == "Experiment 2: Implement Merge Sort and Quick Sort":
         col_algo, col_input = st.columns([1, 2])
 
         with col_algo:
-            chosen_sort = st.radio("Select Sorting Algorithm", ["Merge Sort", "Quick Sort"])
+            chosen_sort = st.radio("Select Sorting Algorithm", ["Merge Sort", "Quick Sort"], key="radio_trace")
 
         with col_input:
             if chosen_sort == "Merge Sort":
@@ -413,6 +414,42 @@ elif selected_experiment == "Experiment 2: Implement Merge Sort and Quick Sort":
                 </div>
                 """, unsafe_allow_html=True)
 
+    with tab_tree:
+        st.markdown("<br/>", unsafe_allow_html=True)
+        col_t_algo, col_t_input = st.columns([1, 2])
+
+        with col_t_algo:
+            chosen_tree_sort = st.radio("Select Tree Algorithm", ["Merge Sort Tree", "Quick Sort Tree"], key="radio_tree")
+
+        with col_t_input:
+            if chosen_tree_sort == "Merge Sort Tree":
+                default_tree_input = "L F S R G C J M"
+            else:
+                default_tree_input = "-2 87 -1 -44 -40 -47 1 -64 95 77"
+
+            tree_user_input = st.text_input(
+                "Enter elements for tree visualization:",
+                value=default_tree_input,
+                key="tree_input_key"
+            )
+
+        tree_elements = tree_user_input.split()
+
+        if tree_elements:
+            if len(tree_elements) > 12:
+                st.warning("Note: Input size > 12 may create a dense tree plot.")
+
+            if chosen_tree_sort == "Merge Sort Tree":
+                G_ms, root_ms, final_ms = algorithms.run_mergesort_tree(tree_elements)
+                tree_title = f"MERGE SORT RECURSION TREE\nFINAL SORTED -> {' '.join(final_ms)}"
+                fig_tree = algorithms.render_cyberpunk_sort_tree(G_ms, root_ms, tree_title)
+            else:
+                G_qs, root_qs, final_qs = algorithms.run_quicksort_tree(tree_elements)
+                tree_title = f"QUICK SORT RECURSION TREE\nFINAL SORTED (DESCENDING) -> [{', '.join(final_qs)}]"
+                fig_tree = algorithms.render_cyberpunk_sort_tree(G_qs, root_qs, tree_title)
+
+            st.pyplot(fig_tree, use_container_width=True)
+
     with tab_bench:
         st.markdown("<br/>", unsafe_allow_html=True)
         st.markdown("<div style='font-family:Orbitron; color:#83b389; font-size:16px; margin-bottom:10px;'>HIGH-TECH PERFORMANCE BENCHMARKING (TIME & SPACE)</div>", unsafe_allow_html=True)
@@ -429,7 +466,6 @@ elif selected_experiment == "Experiment 2: Implement Merge Sort and Quick Sort":
             st.write("")
             run_live = st.button("RUN LIVE BENCHMARK (TEST ALL INPUT SIZES)")
 
-        # Persistent session state for benchmark results
         if "benchmark_data" not in st.session_state or run_live:
             with st.spinner("Executing time (s) & peak memory (KiB) benchmarks across N = [1000, 2500, 5000, 7500, 10000]..."):
                 st.session_state["benchmark_data"] = algorithms.run_benchmarks(
@@ -439,16 +475,13 @@ elif selected_experiment == "Experiment 2: Implement Merge Sort and Quick Sort":
 
         results = st.session_state["benchmark_data"]
 
-        # Render Cyberpunk Charts
         chart_fig = algorithms.render_benchmark_charts(results, selected_type)
         st.pyplot(chart_fig, use_container_width=True)
 
-        # Comparative Data Tables
         st.markdown("<div style='font-family:Orbitron; color:#4b9296; font-size:14px; margin-top:20px; margin-bottom:8px;'>BENCHMARK DATA SUMMARY TABLES</div>", unsafe_allow_html=True)
         
         sizes = [1000, 2500, 5000, 7500, 10000]
 
-        # Table 1: Execution Time
         time_rows = ""
         for t in ["Integers", "Floats", "Alphabets", "Strings"]:
             row_cells = "".join([f"<td>{results['Merge Sort']['time'][t][n]:.6f}s / {results['Quick Sort']['time'][t][n]:.6f}s</td>" for n in sizes])
@@ -473,7 +506,6 @@ elif selected_experiment == "Experiment 2: Implement Merge Sort and Quick Sort":
         </table>
         """, unsafe_allow_html=True)
 
-        # Table 2: Memory Usage
         mem_rows = ""
         for t in ["Integers", "Floats", "Alphabets", "Strings"]:
             row_cells = "".join([f"<td>{results['Merge Sort']['memory'][t][n]:.2f} / {results['Quick Sort']['memory'][t][n]:.2f}</td>" for n in sizes])
