@@ -48,20 +48,29 @@ st.markdown(f'''
 if "selected_experiment" not in st.session_state:
     st.session_state.selected_experiment = "Experiment 1: Implement MinMax Algorithm"
 
+def set_experiment(exp_name):
+    st.session_state.selected_experiment = exp_name
+
 # --- TOP HORIZONTAL NAVIGATION BAR ---
 nav_col1, nav_col2 = st.columns(2)
 
 with nav_col1:
-    btn1 = st.button("EXPERIMENT 1: MIN-MAX ALGORITHM", key="nav_exp1", use_container_width=True)
-    if btn1:
-        st.session_state.selected_experiment = "Experiment 1: Implement MinMax Algorithm"
-        st.rerun()
+    st.button(
+        "EXPERIMENT 1: MIN-MAX ALGORITHM",
+        key="nav_exp1",
+        use_container_width=True,
+        on_click=set_experiment,
+        args=("Experiment 1: Implement MinMax Algorithm",)
+    )
 
 with nav_col2:
-    btn2 = st.button("EXPERIMENT 2: MERGE SORT & QUICK SORT", key="nav_exp2", use_container_width=True)
-    if btn2:
-        st.session_state.selected_experiment = "Experiment 2: Implement Merge Sort and Quick Sort"
-        st.rerun()
+    st.button(
+        "EXPERIMENT 2: MERGE SORT & QUICK SORT",
+        key="nav_exp2",
+        use_container_width=True,
+        on_click=set_experiment,
+        args=("Experiment 2: Implement Merge Sort and Quick Sort",)
+    )
 
 st.markdown("<br/>", unsafe_allow_html=True)
 
@@ -72,17 +81,20 @@ DAA EXPERIMENTS
 </div>
 ''', unsafe_allow_html=True)
 
+exp_options = [
+    "Experiment 1: Implement MinMax Algorithm",
+    "Experiment 2: Implement Merge Sort and Quick Sort"
+]
+
+curr_idx = exp_options.index(st.session_state.selected_experiment) if st.session_state.selected_experiment in exp_options else 0
+
 selected_experiment = st.sidebar.selectbox(
     "Select Lab Experiment",
-    [
-        "Experiment 1: Implement MinMax Algorithm",
-        "Experiment 2: Implement Merge Sort and Quick Sort"
-    ],
-    index=0 if st.session_state.selected_experiment.startswith("Experiment 1") else 1,
-    key="sidebar_exp_select"
+    exp_options,
+    index=curr_idx
 )
 
-# Keep session state in sync with sidebar selection
+# Update state from sidebar
 st.session_state.selected_experiment = selected_experiment
 
 if selected_experiment.startswith("Experiment 1"):
