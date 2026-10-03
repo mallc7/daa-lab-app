@@ -44,23 +44,29 @@ st.markdown(f'''
 </div>
 ''', unsafe_allow_html=True)
 
-# Sidebar
+# --- TOP EXPERIMENT SWITCHER BAR ---
+st.markdown("<div style='font-family:Orbitron; color:#83b389; font-size:14px; margin-bottom:8px; font-weight:bold;'>SELECT LAB EXPERIMENT:</div>", unsafe_allow_html=True)
+
+selected_experiment = st.radio(
+    "Select Lab Experiment Main",
+    [
+        "Experiment 1: Implement MinMax Algorithm",
+        "Experiment 2: Implement Merge Sort and Quick Sort"
+    ],
+    horizontal=True,
+    label_visibility="collapsed",
+    key="main_exp_switcher"
+)
+
+st.markdown("<br/>", unsafe_allow_html=True)
+
+# Sidebar Sync & Info
 st.sidebar.markdown('''
 <div style="font-family:'Orbitron',sans-serif; font-size:16px; color:#83b389; font-weight:bold; letter-spacing:1px; margin-bottom:10px;">
 DAA EXPERIMENTS
 </div>
 ''', unsafe_allow_html=True)
 
-selected_experiment = st.sidebar.selectbox(
-    "Select Lab Experiment",
-    [
-        "Experiment 1: Implement MinMax Algorithm",
-        "Experiment 2: Implement Merge Sort and Quick Sort"
-    ],
-    index=0
-)
-
-# Dynamic Sidebar Info
 if selected_experiment.startswith("Experiment 1"):
     st.sidebar.markdown('''
     <div class="cyber-card" style="margin-top:20px; font-size:13px;">
